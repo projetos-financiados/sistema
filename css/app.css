@@ -15,7 +15,7 @@ html { scroll-padding-top: 80px; }
 body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 17px/1.45 var(--texto); font-variant-numeric: tabular-nums; }
 .dentro { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 32px; }
 h1, h2, h3, p, dl, dd, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; }
-h1 { font: 800 clamp(38px, 5vw, 64px)/1 var(--titulo); text-wrap: balance; max-width: 34ch; }
+h1 { font: 800 clamp(38px, 5vw, 64px)/1 var(--titulo); }
 h2 { font: 700 30px/1.1 var(--titulo); } h3 { font: 700 23px/1.1 var(--titulo); }
 a { color: var(--carnauba); font-weight: 600; text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--carnauba); outline-offset: 2px; }
@@ -39,7 +39,7 @@ nav svg { display: none; } nav svg, #buscar svg { fill: none; stroke: currentCol
 
 /* faixa verde de cada tela */
 .faixa { background: var(--carnauba); color: #fff; padding-block: 32px 36px; }
-.faixa .sob { font-size: 20px; margin-top: 10px; color: #DCEBDD; max-width: 70ch; }
+.faixa .sob { font-size: 20px; margin-top: 10px; color: #DCEBDD; }
 .corpo { padding-block: 44px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; }
 .corpo section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .cab { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
