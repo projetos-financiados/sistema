@@ -83,7 +83,8 @@
     if (fora.length) itens.push({ nome: 'Fora do orçamento (sem item na planilha)', previsto: 0, pago: fora.reduce((a, x) => a + Number(x.pago || 0), 0), comprometido: fora.reduce((a, x) => a + Number(x.comprometido || 0), 0) });
     const nomeItem = id => (plano.find(i => i.id === id) || {}).nome || 'Bolsa';
     return Object.assign(base, {
-      recebido: r.planilha && r.planilha.total_recebido != null ? Number(r.planilha.total_recebido) : base.recebido,
+      /* zero = a planilha não tem linha de repasse do financiador, não que nada foi recebido: vale o arquivo de dados */
+      recebido: Number(r.planilha.total_recebido) || base.recebido,
       executado: itens.reduce((a, x) => a + x.pago, 0), comprometido: itens.reduce((a, x) => a + x.comprometido, 0), itens,
       bolsasPagas: (r.bolsas_pagas || []).map(b => Object.assign({}, b, { item: nomeItem(b.item) })),
       bolsistas: r.bolsistas || [], atualizado: r.atualizado_em, planilhaEm: r.planilha && r.planilha.posicao_em });
