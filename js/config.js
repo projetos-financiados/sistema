@@ -3,6 +3,8 @@
    responde à coordenação geral. Sistema com url vazia ainda não tem o resumo: o painel mostra o retrato do arquivo de dados.
    Este arquivo é PÚBLICO: nunca grave aqui nome de bolsista, valor ou plano de projeto. */
 window.PF = window.PF || {};
+/* Entrada única: o banco que lê todos os projetos por trás (banco/central.sql), hoje o das Emendas. Vazio = desligada, cada sistema com a sua entrada. */
+PF.CENTRAL = { url: 'https://gqamaindgnivmygmsadd.supabase.co', chave: 'sb_publishable_B3ZqzOOyXhTYFnYoRocJSQ_5sW5Y4oC' };
 PF.SISTEMAS = [
   { id: 'quintais', nome: 'Mulheres & Quintais', projetos: ['quintais'],
     url: 'https://tgdfhdwdobsrjvvixhem.supabase.co', chave: 'sb_publishable_3_ExEdVQvx2CDeEuW7fauw_-XUYUhIk',

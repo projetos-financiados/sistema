@@ -1,5 +1,5 @@
-/* Projetos Financiados — painel da Direção-Geral. Não guarda dado nenhum no servidor: a cada abertura pede a cada sistema
-   o seu resumo (rpc painel_resumo) e monta a tela. Busca de novo ao voltar para a aba e a cada 5 minutos. */
+/* Projetos Financiados — painel da Direção-Geral. Com a entrada única (PF.CENTRAL), pede tudo à central, que lê os projetos por trás.
+   Sem ela, ou onde a central ainda não alcança, pede a cada sistema o seu resumo (rpc painel_resumo) com a entrada do próprio sistema. Busca de novo ao voltar para a aba e a cada 5 minutos. */
 (function () {
   'use strict';
   const S = { sis: {}, hoje: new Date(), aba: 'agora', proj: 'quintais', busca: '' };
@@ -31,8 +31,49 @@
   function tirarPlano() { PF.PROJETOS = []; PF.ITENS = {}; PF.BOLSAS_2012 = {}; PF.RETRATO_EM = null; }
   function lerPlano() { try { return usarPlano(JSON.parse(localStorage.getItem('pf-dados') || 'null')); } catch (e) { return false; } }
   function esquecer(id) { try { localStorage.removeItem('pf-ultimo-' + id); } catch (e) { /* sem acesso */ } }
-  const entrou = () => PF.SISTEMAS.some(s => S.sis[s.id].sessao && S.sis[s.id].estado !== 'sem_permissao');
+  const entrou = () => C.estado === 'ok' || PF.SISTEMAS.some(s => S.sis[s.id].sessao && S.sis[s.id].estado !== 'sem_permissao');
   const pronto = () => entrou() && PF.PROJETOS.length > 0;
+
+  /* ---------------- entrada única ----------------
+     Quem decide é o banco: sem conta liberada ou sem o código do autenticador, ele não responde. A tela só segue o que ele diz.
+     Nada fica gravado no aparelho além da sessão. */
+  const C = { estado: 'off' };
+  const temCentral = () => !!(PF.CENTRAL && PF.CENTRAL.url && window.supabase);
+  function central() {
+    if (!C.cli) C.cli = window.supabase.createClient(PF.CENTRAL.url, PF.CENTRAL.chave, { auth: { storageKey: 'pf-central', persistSession: true, autoRefreshToken: true } });
+    return C.cli;
+  }
+  async function duasEtapas() {
+    const mfa = central().auth.mfa, { data, error } = await mfa.listFactors(); if (error) throw error;
+    if (data.totp.length) { C.fator = data.totp[0].id; C.qr = null; C.estado = 'codigo'; return; }
+    if (!C.qr) {
+      for (const f of data.all.filter(x => x.factor_type === 'totp')) await mfa.unenroll({ factorId: f.id });   /* cadastro começado e não terminado */
+      const n = await mfa.enroll({ factorType: 'totp', issuer: 'Projetos Financiados', friendlyName: 'Painel' }); if (n.error) throw n.error;
+      C.fator = n.data.id; C.qr = n.data.totp;
+    }
+    C.estado = 'cadastrar';
+  }
+  async function buscarCentral() {
+    if (!temCentral()) return;
+    const { data: ses, error: semRede } = await central().auth.getSession();
+    if (!ses || !ses.session) { C.estado = semRede ? 'erro' : 'sem_entrada'; C.erro = semRede && 'Confira a internet.'; return; }
+    C.email = ses.session.user.email;
+    const { data, error } = await central().rpc('painel_central_dados');
+    if (error && error.hint === 'duas_etapas') return duasEtapas();
+    if (error) { if (error.code === '42501') C.estado = 'sem_permissao'; else if (C.estado !== 'ok') { C.estado = 'erro'; C.erro = error.message; } return; }
+    C.estado = 'ok'; C.podeGravar = data.pode_gravar; C.gravadoEm = data.gravado_em;
+    if (data.conteudo) C.temDados = usarPlano(data.conteudo);
+  }
+  /* devolve true quando a central resolveu este sistema */
+  async function lerPelaCentral(s, st) {
+    st.central = false; st.ultimo = null;
+    if (C.estado !== 'ok') return false;
+    const { data, error } = await central().rpc('painel_central_ler', { p_sistema: s.id });
+    const r = error ? { estado: 'erro', erro: error.message } : data;
+    if (r.estado === 'nao_ligado') return false;
+    if (r.estado !== 'ok') { st.falhaCentral = r.erro; st.ultimo = r.resumo ? { r: r.resumo, em: r.lido_em } : null; return false; }
+    st.central = true; st.falhaCentral = null; st.estado = 'ok'; st.resumo = r.resumo; st.lidoEm = r.lido_em; return true;
+  }
 
   /* ---------------- ligação com os sistemas ---------------- */
   function cliente(s) {
@@ -45,10 +86,11 @@
 
   async function buscarUm(s) {
     const st = S.sis[s.id];
+    if (await lerPelaCentral(s, st)) return;
     if (!s.url) { st.estado = 'sem_resumo'; return; }
     const c = cliente(s); if (!c) { st.estado = 'erro'; st.erro = 'Sem a biblioteca do Supabase.'; return; }
     const { data: ses, error: semRede } = await c.auth.getSession();
-    if (!ses || !ses.session) { st.estado = 'sem_entrada'; st.sessao = false; st.resumo = null; if (!semRede) esquecer(s.id); return; }
+    if (!ses || !ses.session) { st.estado = st.falhaCentral && C.estado === 'ok' ? 'erro' : 'sem_entrada'; st.erro = st.falhaCentral; st.sessao = false; st.resumo = null; if (!semRede) esquecer(s.id); return; }
     st.sessao = true;
     st.email = ses.session.user.email;
     const { data, error } = await c.rpc('painel_resumo');
@@ -59,6 +101,7 @@
   const digitando = () => [...document.querySelectorAll('form.entrar input')].some(i => i.value);
   async function buscar() {
     $('#buscar').disabled = true;
+    await buscarCentral().catch(e => { if (C.estado !== 'ok') { C.estado = 'erro'; C.erro = String(e.message || e); } });
     await Promise.all(PF.SISTEMAS.map(s => buscarUm(s).catch(e => { S.sis[s.id].estado = 'erro'; S.sis[s.id].erro = String(e.message || e); })));
     $('#buscar').disabled = false; S.hoje = new Date();
     if (!digitando()) desenhar();
@@ -68,7 +111,7 @@
   function dados(p) {
     const s = PF.SISTEMAS.find(x => x.id === p.sistema); const st = S.sis[s.id];
     let r = st.estado === 'ok' ? st.resumo : null, fonte = 'vivo', lido = st.lidoEm;
-    if (!r && st.sessao) { const g = guardado(s.id); if (g) { r = g.r; fonte = 'guardado'; lido = g.em; } }
+    if (!r && (st.ultimo || st.sessao)) { const g = st.ultimo || guardado(s.id); if (g) { r = g.r; fonte = 'guardado'; lido = g.em; } }
     const base = { p, s, st, fonte: r ? fonte : 'retrato', lido, total: p.total, recebido: p.em2012.recebido, pagoFuncern: p.em2012.pagoFuncern,
       executado: p.em2012.executado, comprometido: 0, itens: p.em2012.porRubrica.map(x => ({ nome: x.nome, previsto: x.previsto, pago: x.pago, comprometido: 0 })),
       bolsasPagas: (PF.BOLSAS_2012[p.id] || []), bolsistas: [], atualizado: null };
@@ -255,30 +298,55 @@
   }
 
   const formEntrar = s => `<form class="entrar" data-sis="${s.id}"><label><span>E-mail</span><input name="email" type="email" required autocomplete="username"></label><label><span>Senha</span><input name="senha" type="password" required autocomplete="current-password"></label><button class="btn">Entrar</button></form>`;
+  const sairCentral = '<div><button class="btn sec" data-sair-central>Sair</button></div>';
+  const formCodigo = botao => `<form class="entrar" data-codigo><label><span>Código de 6 números</span><input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required></label><button class="btn">${botao}</button></form>`;
+  /* cada estado da entrada única: título, frase e corpo */
+  const PORTA = {
+    sem_entrada: () => ['Entre para ver os números', 'Uma entrada só, para todos os projetos.',
+      '<form class="entrar" data-central><label><span>E-mail</span><input name="email" type="email" required autocomplete="username"></label><label><span>Senha</span><input name="senha" type="password" required autocomplete="current-password"></label><button class="btn">Entrar</button></form>'],
+    codigo: () => ['Digite o código', 'Abra o aplicativo autenticador no celular e veja o código de Projetos Financiados.', formCodigo('Confirmar') + sairCentral],
+    cadastrar: () => ['Proteja a sua entrada', 'Só na primeira vez. Depois, basta o código do aplicativo.',
+      `<ol class="passos"><li>Tenha um aplicativo autenticador no celular, como o Google Authenticator ou o Senhas do iPhone.</li>
+        <li>Leia este código com ele.<img class="qr" src="${esc(C.qr.qr_code)}" alt="Código QR para o aplicativo autenticador" width="200" height="200">
+          <span class="m">Está no celular? <a href="${esc(C.qr.uri)}">Abra no autenticador</a> ou digite nele a chave <code>${esc(C.qr.secret)}</code></span></li>
+        <li>Digite os 6 números que aparecerem.</li></ol>` + formCodigo('Ativar e entrar') + sairCentral],
+    sem_permissao: () => ['Esta conta não está liberada', 'Saia e entre com uma conta autorizada pela Direção-Geral.', sairCentral],
+    erro: () => ['A entrada não respondeu', esc(C.erro || ''), '<div><button class="btn" data-tentar-central>Tentar de novo</button></div>']
+  };
   const escolherArquivo = txt => `<label class="btn arquivo">${txt}<input id="dados" type="file" accept=".json,application/json"></label>`;
+  /* a senha já passou e falta o código: a tela espera por ele, mesmo com um sistema aberto pela entrada dele */
+  const noMeio = () => ['codigo', 'cadastrar'].includes(C.estado);
   function telaPorta() {
-    if (PF.SISTEMAS.some(s => S.sis[s.id].estado === 'buscando')) return cabeca('Buscando os números…', '');
-    if (entrou()) return cabeca('Falta o arquivo de dados', 'Ele traz os planos e os valores, que não ficam no site por segurança.') +
+    if (C.estado === 'buscando' || (C.estado === 'off' || C.estado === 'ok') && PF.SISTEMAS.some(s => S.sis[s.id].estado === 'buscando')) return cabeca('Buscando os números…', '');
+    if (C.estado === 'ok') return cabeca('Falta o arquivo de dados', 'Ele traz os planos e os valores, que não ficam no site por segurança.') +
+      `<div class="dentro corpo"><section class="porta">${C.podeGravar ? `<p>Escolha o arquivo <b>dados-do-painel.json</b>. Só desta vez: ele passa a valer para todos os aparelhos.</p>${escolherArquivo('Escolher arquivo')}` : '<p>Peça à Direção-Geral para carregar o arquivo.</p>'}</section></div>`;
+    if (entrou() && !noMeio()) return cabeca('Falta o arquivo de dados', 'Ele traz os planos e os valores, que não ficam no site por segurança.') +
       `<div class="dentro corpo"><section class="porta"><p>Escolha o arquivo <b>dados-do-painel.json</b>. Ele fica só neste aparelho e é apagado quando você sair de todos os sistemas.</p>${escolherArquivo('Escolher arquivo')}</section></div>`;
-    return cabeca('Entre para ver os números', 'Use o e-mail e a senha que você já usa no sistema do projeto.') +
-      `<div class="dentro corpo"><section class="porta">${PF.SISTEMAS.filter(s => s.url).map(s => { const st = S.sis[s.id];
-        return `<h2>${esc(s.nome)}</h2>${st.estado === 'sem_entrada' ? formEntrar(s) : `<p>${st.estado === 'sem_permissao' ? 'Esta conta não tem permissão para ver o painel. Saia e entre com a conta da coordenação geral.' : 'O sistema não respondeu. ' + esc(st.erro || '')}</p><div><button class="btn sec" ${st.estado === 'sem_permissao' ? 'data-sair' : 'data-tentar'}="${s.id}">${st.estado === 'sem_permissao' ? 'Sair' : 'Tentar de novo'}</button></div>`}`; }).join('')}</section></div>`;
+    const porSistema = `${PF.SISTEMAS.filter(s => s.url).map(s => { const st = S.sis[s.id];
+        return `<h2>${esc(s.nome)}</h2>${st.estado === 'sem_entrada' ? formEntrar(s) : `<p>${st.estado === 'sem_permissao' ? 'Esta conta não tem permissão para ver o painel. Saia e entre com a conta da coordenação geral.' : 'O sistema não respondeu. ' + esc(st.erro || '')}</p><div><button class="btn sec" ${st.estado === 'sem_permissao' ? 'data-sair' : 'data-tentar'}="${s.id}">${st.estado === 'sem_permissao' ? 'Sair' : 'Tentar de novo'}</button></div>`}`; }).join('')}`;
+    if (PORTA[C.estado]) { const [titulo, sob, corpo] = PORTA[C.estado]();
+      return cabeca(titulo, sob) + `<div class="dentro corpo"><section class="porta">${corpo}</section>
+        <details class="reserva"><summary>Entrar pelo sistema de um projeto</summary><section class="porta">${porSistema}</section></details></div>`; }
+    return cabeca('Entre para ver os números', 'Use o e-mail e a senha que você já usa no sistema do projeto.') + `<div class="dentro corpo"><section class="porta">${porSistema}</section></div>`;
   }
   function telaSistemas() {
     return cabeca('Sistemas conectados', 'Cada projeto tem o seu sistema. O painel só lê os números de lá.') + `
-      <div class="dentro corpo"><section class="sistemas" aria-label="Sistemas">${PF.SISTEMAS.map(s => { const st = S.sis[s.id], e = ESTADO[st.estado] || ESTADO.erro;
-        const nota = [st.email, st.lidoEm && 'lido em ' + hora(st.lidoEm), (st.estado === 'erro' || st.estado === 'sem_permissao') && st.erro, st.estado === 'sem_resumo' && 'Usa o retrato do arquivo de dados até o script do resumo rodar neste sistema.'].filter(Boolean).join(', ');
+ 
+      <div class="dentro corpo">${C.estado === 'ok' ? `<section class="porta"><h2>Entrada única</h2><p>Você entrou como <b>${esc(C.email)}</b>, com senha e código do autenticador.</p>${sairCentral}</section>`
+        : PORTA[C.estado] ? `<section class="porta"><h2>Entrada única</h2><p>${C.estado === 'sem_entrada' ? 'Uma entrada só abre todos os projetos.' : PORTA[C.estado]().slice(0, 2).join('. ')}</p>${PORTA[C.estado]()[2]}</section>` : ''}
+      <section class="sistemas" aria-label="Sistemas">${PF.SISTEMAS.map(s => { const st = S.sis[s.id], e = ESTADO[st.estado] || ESTADO.erro;
+        const nota = [st.central ? 'pela entrada única' : st.email, st.lidoEm && 'lido em ' + hora(st.lidoEm), (st.estado === 'erro' || st.estado === 'sem_permissao') && st.erro, st.estado === 'sem_resumo' && 'Usa o retrato do arquivo de dados até o script do resumo rodar neste sistema.'].filter(Boolean).join(', ');
         return `<div class="sis"><div class="tx"><h2>${esc(s.nome)}</h2><span class="m">${esc(nota)}</span></div>${selo(e[0], e[1])}<div class="acao">
           ${abrirSistema(s)}
-          ${st.sessao ? `<button class="btn sec" data-sair="${s.id}">Sair</button>` : ''}
+          ${st.sessao && !st.central ? `<button class="btn sec" data-sair="${s.id}">Sair</button>` : ''}
           ${st.estado === 'erro' ? `<button class="btn sec" data-tentar="${s.id}">Tentar de novo</button>` : ''}</div>
           ${st.estado === 'sem_entrada' ? formEntrar(s) : ''}</div>`; }).join('')}</section>
-      <p class="m">A entrada fica guardada neste aparelho até você clicar em Sair. O painel busca os números ao abrir, ao voltar para esta aba e a cada 5 minutos.</p>${pronto() ? `<section class="porta"><h2>Arquivo de dados</h2><p>Planos e números de ${dt(PF.PROJETOS.map(p => p.em2012.planilhaEm || PF.RETRATO_EM).sort().pop())}, guardados só neste aparelho. São apagados quando você sair de todos os sistemas.</p>${escolherArquivo('Trocar arquivo')}</section>` : ''}</div>`;
+      <p class="m">A entrada fica guardada neste aparelho até você clicar em Sair. O painel busca os números ao abrir, ao voltar para esta aba e a cada 5 minutos.</p>${C.estado === 'ok' && C.temDados ? `<section class="porta"><h2>Arquivo de dados</h2><p>Planos e números de ${dt(PF.PROJETOS.map(p => p.em2012.planilhaEm || PF.RETRATO_EM).sort().pop())}, carregados em ${hora(C.gravadoEm)}. Valem para todos os aparelhos.</p>${C.podeGravar ? escolherArquivo('Trocar arquivo') : ''}</section>` : pronto() ? `<section class="porta"><h2>Arquivo de dados</h2><p>Planos e números de ${dt(PF.PROJETOS.map(p => p.em2012.planilhaEm || PF.RETRATO_EM).sort().pop())}, guardados só neste aparelho. São apagados quando você sair de todos os sistemas.</p>${escolherArquivo('Trocar arquivo')}</section>` : ''}</div>`;
   }
 
   const TELAS = { agora: telaAgora, recursos: telaRecursos, vencer: telaVencer, bolsas: telaBolsas, sistemas: telaSistemas };
   function desenhar() {
-    const fechado = S.aba !== 'sistemas' && !pronto(), D = pronto() ? PF.PROJETOS.map(dados) : [];
+    const fechado = S.aba !== 'sistemas' && !pronto() || noMeio(), D = pronto() ? PF.PROJETOS.map(dados) : [];
     document.querySelectorAll('nav [data-aba]').forEach(a => a.setAttribute('aria-current', a.dataset.aba === S.aba ? 'page' : 'false'));
     $('#tela').innerHTML = fechado ? telaPorta() : TELAS[S.aba](D);
     const pj = $('#proj'); if (pj) pj.onchange = () => { S.proj = pj.value; desenhar(); };
@@ -287,12 +355,23 @@
 
   document.addEventListener('click', async ev => {
     const a = ev.target.closest('[data-proj]'); if (a) S.proj = a.dataset.proj;
-    const sair = ev.target.closest('[data-sair]'); if (sair) { const s = PF.SISTEMAS.find(x => x.id === sair.dataset.sair); await cliente(s).auth.signOut(); S.sis[s.id] = { estado: 'sem_entrada' }; esquecer(s.id);
-      if (!entrou()) { try { localStorage.removeItem('pf-dados'); } catch (e) { /* sem acesso */ } tirarPlano(); S.busca = ''; } desenhar(); }
+    const sair = ev.target.closest('[data-sair]'); if (sair) { const s = PF.SISTEMAS.find(x => x.id === sair.dataset.sair); await cliente(s).auth.signOut({ scope: 'local' }); S.sis[s.id] = { estado: 'sem_entrada' }; esquecer(s.id);
+      limparSeSaiu(); desenhar(); }
+    if (ev.target.closest('[data-sair-central]')) { await central().auth.signOut({ scope: 'local' }); Object.assign(C, { estado: 'sem_entrada', email: null, qr: null, fator: null, temDados: false, podeGravar: false });
+      PF.SISTEMAS.forEach(s => { S.sis[s.id] = { estado: 'buscando' }; }); tirarPlano(); limparSeSaiu(); desenhar(); await buscar(); if (entrou()) lerPlano(); limparSeSaiu(); desenhar(); }
+    if (ev.target.closest('[data-tentar-central]')) await buscar();
     const t = ev.target.closest('[data-tentar]'); if (t) { await buscarUm(PF.SISTEMAS.find(x => x.id === t.dataset.tentar)); desenhar(); }
   });
+  function limparSeSaiu() { if (entrou() || PF.SISTEMAS.some(s => S.sis[s.id].estado === 'buscando')) return;
+    try { localStorage.removeItem('pf-dados'); } catch (e) { /* sem acesso */ } tirarPlano(); S.busca = ''; }
   document.addEventListener('submit', async ev => {
-    const f = ev.target.closest('form.entrar'); if (!f) return; ev.preventDefault();
+    const g = ev.target.closest('form[data-central], form[data-codigo]');
+    if (g) { ev.preventDefault(); $('#alerta').hidden = true; const b = g.querySelector('button'), antes = b.textContent; b.disabled = true; b.textContent = 'Conferindo…';
+      const { error } = g.dataset.central != null ? await central().auth.signInWithPassword({ email: g.email.value.trim(), password: g.senha.value })
+        : await central().auth.mfa.challengeAndVerify({ factorId: C.fator, code: g.codigo.value.replace(/\s/g, '') });
+      if (error) { b.disabled = false; b.textContent = antes; alerta('Não entrou: ' + (error.message === 'Invalid login credentials' ? 'e-mail ou senha não conferem.' : /totp|code/i.test(error.message) ? 'o código não confere. Use o que está na tela agora.' : error.message)); return; }
+      g.reset(); C.qr = null; await buscar(); return; }
+    const f = ev.target.closest('form.entrar[data-sis]'); if (!f) return; ev.preventDefault();
     const s = PF.SISTEMAS.find(x => x.id === f.dataset.sis), b = f.querySelector('button'); b.disabled = true; b.textContent = 'Entrando…';
     const { error } = await cliente(s).auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value });
     if (error) { b.disabled = false; b.textContent = 'Entrar'; alerta('Não entrou: ' + (error.message === 'Invalid login credentials' ? 'e-mail ou senha não conferem.' : error.message)); return; }
@@ -302,6 +381,8 @@
     if (ev.target.id !== 'dados' || !ev.target.files[0]) return;
     const txt = await ev.target.files[0].text(); let ok = false; try { ok = entrou() && usarPlano(JSON.parse(txt)); } catch (e) { ok = false; }
     if (!ok) { ev.target.value = ''; alerta('Este arquivo não serve. Escolha o dados-do-painel.json.'); return; }
+    if (C.estado === 'ok') { const { error } = await central().rpc('painel_central_gravar', { p_conteudo: JSON.parse(txt) });
+      if (error) alerta('Não guardou: ' + error.message); await buscar(); return; }
     try { localStorage.setItem('pf-dados', txt); } catch (e) { alerta('Não deu para guardar neste aparelho: o arquivo será pedido de novo.'); }
     desenhar();
   });
@@ -313,6 +394,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
   $('#buscar').addEventListener('click', buscar);
   PF.SISTEMAS.forEach(s => { S.sis[s.id] = { estado: s.url ? 'buscando' : 'sem_resumo' }; });
+  if (temCentral()) C.estado = 'buscando';
   tirarPlano(); lerPlano();
   rota(); buscar(); setInterval(buscar, 5 * 60 * 1000);
 })();
