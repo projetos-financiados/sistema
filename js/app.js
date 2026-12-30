@@ -114,12 +114,19 @@
   const vigencia = p => p.fimAConfirmar ? `desde ${dt(p.inicio)}, término a confirmar` : `de ${dt(p.inicio)} a ${dt(p.fim)}`;
   const ESTADO = {
     ok: ['ok', 'Conectado'], sem_entrada: ['warn', 'Falta entrar'], sem_permissao: ['bad', 'Sem permissão'],
-    erro: ['bad', 'Sem resposta'], sem_resumo: ['idle', 'Resumo ainda não instalado'], buscando: ['idle', 'Buscando…']
+    erro: ['bad', 'Sem resposta'], sem_resumo: ['idle', 'Ainda não ligado'], buscando: ['idle', 'Buscando…']
   };
+  /* por que o painel mostra o retrato: só 'erro' é falha do sistema */
+  const PORQUE_RETRATO = {
+    sem_entrada: ', falta entrar neste sistema na aba Sistemas', sem_resumo: ', projeto ainda não ligado ao painel',
+    sem_permissao: ', esta conta não tem permissão no sistema', erro: ', o sistema não respondeu', buscando: ', buscando os números'
+  };
+  /* abre em outra aba: a seta avisa */
+  const abrirSistema = s => s.endereco ? `<a class="btn sec" href="${esc(s.endereco)}" target="_blank" rel="noopener">Abrir sistema<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>` : '';
   function fonteTxt(d) {
     if (d.fonte === 'vivo') return 'Ao vivo' + (d.atualizado ? ', mudou em ' + hora(d.atualizado) : '');
     if (d.fonte === 'guardado') return 'Último dado lido em ' + hora(d.lido);
-    return 'Retrato de ' + dt(PF.RETRATO_EM) + (d.st.estado === 'sem_resumo' ? ', sistema ainda sem o resumo' : d.semPlanilha ? ', falta importar a planilha da FUNCERN no sistema' : ', enquanto o sistema não responde');
+    return 'Retrato de ' + dt(PF.RETRATO_EM) + (d.semPlanilha ? ', falta importar a planilha da FUNCERN no sistema' : PORQUE_RETRATO[d.st.estado] || '');
   }
   const porUrgencia = D => D.map(d => [d, prazo(d)]).sort((a, b) => NIVEL[a[1].nivel] - NIVEL[b[1].nivel] || a[1].resta - b[1].resta);
 
@@ -178,7 +185,7 @@
     return `<article class="projeto"><div class="quem"><h3>${esc(d.p.nome)}</h3><span class="m">${esc(d.p.financiador)}, ${d.p.fimAConfirmar ? 'término a confirmar' : (d.p.prazoDe ? esc(d.p.prazoDe) + ' ' : '') + 'até ' + dt(d.p.fim)}</span></div>
       <div class="porque">${selo(z.nivel, PALAVRA[z.nivel])}<p>${motivos.map(esc).join('<br>')}</p></div>
       <div class="quanto"><b>${brl(d.executado)}</b><span class="m">de ${brl(d.total)}</span></div>
-      <div class="onde"><span class="m fonte ${d.fonte}">${esc(fonteTxt(d))}</span><span class="links"><a href="#bolsas" data-proj="${d.p.id}">Ver bolsas</a>${d.s.endereco ? `<a href="${esc(d.s.endereco)}" target="_blank" rel="noopener">Abrir sistema</a>` : ''}</span></div></article>`;
+      <div class="onde"><span class="m fonte ${d.fonte}">${esc(fonteTxt(d))}</span><span class="links"><a class="btn sec" href="#bolsas" data-proj="${d.p.id}">Ver bolsas</a>${abrirSistema(d.s)}</span></div></article>`;
   }
 
   const escolher = D => `<label class="esc"><span>Projeto</span><select id="proj">${D.map(x => `<option value="${x.p.id}"${x.p.id === S.proj ? ' selected' : ''}>${esc(x.p.nome)}</option>`).join('')}</select></label>`;
@@ -259,7 +266,7 @@
       <div class="dentro corpo"><section class="sistemas" aria-label="Sistemas">${PF.SISTEMAS.map(s => { const st = S.sis[s.id], e = ESTADO[st.estado] || ESTADO.erro;
         const nota = [st.email, st.lidoEm && 'lido em ' + hora(st.lidoEm), (st.estado === 'erro' || st.estado === 'sem_permissao') && st.erro, st.estado === 'sem_resumo' && 'Usa o retrato do arquivo de dados até o script do resumo rodar neste sistema.'].filter(Boolean).join(', ');
         return `<div class="sis"><div class="tx"><h2>${esc(s.nome)}</h2><span class="m">${esc(nota)}</span></div>${selo(e[0], e[1])}<div class="acao">
-          ${s.endereco ? `<a href="${esc(s.endereco)}" target="_blank" rel="noopener">Abrir sistema</a>` : ''}
+          ${abrirSistema(s)}
           ${st.sessao ? `<button class="btn sec" data-sair="${s.id}">Sair</button>` : ''}
           ${st.estado === 'erro' ? `<button class="btn sec" data-tentar="${s.id}">Tentar de novo</button>` : ''}</div>
           ${st.estado === 'sem_entrada' ? formEntrar(s) : ''}</div>`; }).join('')}</section>
