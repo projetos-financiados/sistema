@@ -72,14 +72,18 @@
     const base = { p, s, st, fonte: r ? fonte : 'retrato', lido, total: p.total, recebido: p.em2012.recebido, pagoFuncern: p.em2012.pagoFuncern,
       executado: p.em2012.executado, comprometido: 0, itens: p.em2012.porRubrica.map(x => ({ nome: x.nome, previsto: x.previsto, pago: x.pago, comprometido: 0 })),
       bolsasPagas: (PF.BOLSAS_2012[p.id] || []), bolsistas: [], atualizado: null };
-    if (!r || r.projeto !== p.id) return base;
-    const itens = (PF.ITENS[p.id] || []).map(i => { const v = (r.por_item || []).filter(x => x.item === i.id);
+    if (r && Array.isArray(r.projetos)) r = r.projetos.find(x => x.projeto === p.id) || null;
+    if (!r || r.projeto !== p.id) return Object.assign(base, { fonte: 'retrato' });
+    /* o sistema respondeu, mas ainda não tem a planilha da FUNCERN: zero aqui seria número errado, então vale o retrato */
+    if (!r.planilha) return Object.assign(base, { fonte: 'retrato', semPlanilha: true });
+    const plano = Array.isArray(r.itens) && r.itens.length ? r.itens : PF.ITENS[p.id] || [];
+    const itens = plano.map(i => { const v = (r.por_item || []).filter(x => x.item === i.id);
       return { nome: i.nome, previsto: i.previsto, pago: v.reduce((a, x) => a + Number(x.pago || 0), 0), comprometido: v.reduce((a, x) => a + Number(x.comprometido || 0), 0) }; });
-    const fora = (r.por_item || []).filter(x => !(PF.ITENS[p.id] || []).some(i => i.id === x.item));
+    const fora = (r.por_item || []).filter(x => !plano.some(i => i.id === x.item));
     if (fora.length) itens.push({ nome: 'Fora do orçamento (sem item na planilha)', previsto: 0, pago: fora.reduce((a, x) => a + Number(x.pago || 0), 0), comprometido: fora.reduce((a, x) => a + Number(x.comprometido || 0), 0) });
-    const nomeItem = id => ((PF.ITENS[p.id] || []).find(i => i.id === id) || {}).nome || 'Bolsa';
+    const nomeItem = id => (plano.find(i => i.id === id) || {}).nome || 'Bolsa';
     return Object.assign(base, {
-      recebido: r.planilha ? Number(r.planilha.total_recebido) : base.recebido,
+      recebido: r.planilha && r.planilha.total_recebido != null ? Number(r.planilha.total_recebido) : base.recebido,
       executado: itens.reduce((a, x) => a + x.pago, 0), comprometido: itens.reduce((a, x) => a + x.comprometido, 0), itens,
       bolsasPagas: (r.bolsas_pagas || []).map(b => Object.assign({}, b, { item: nomeItem(b.item) })),
       bolsistas: r.bolsistas || [], atualizado: r.atualizado_em, planilhaEm: r.planilha && r.planilha.posicao_em });
@@ -111,7 +115,7 @@
   function fonteTxt(d) {
     if (d.fonte === 'vivo') return 'Ao vivo' + (d.atualizado ? ', mudou em ' + hora(d.atualizado) : '');
     if (d.fonte === 'guardado') return 'Último dado lido em ' + hora(d.lido);
-    return 'Retrato de ' + dt(PF.RETRATO_EM) + (d.st.estado === 'sem_resumo' ? ', sistema ainda sem o resumo' : ', enquanto o sistema não responde');
+    return 'Retrato de ' + dt(PF.RETRATO_EM) + (d.st.estado === 'sem_resumo' ? ', sistema ainda sem o resumo' : d.semPlanilha ? ', falta importar a planilha da FUNCERN no sistema' : ', enquanto o sistema não responde');
   }
   const porUrgencia = D => D.map(d => [d, prazo(d)]).sort((a, b) => NIVEL[a[1].nivel] - NIVEL[b[1].nivel] || a[1].resta - b[1].resta);
 

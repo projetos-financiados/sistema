@@ -9,9 +9,11 @@ PF.SISTEMAS = [
     endereco: 'https://mulheres-e-quintais.github.io/sistema/' },
   { id: 'cultivam', nome: 'Saberes que Cultivam', projetos: ['cultivam'], url: '', chave: '',
     endereco: 'https://saberes-que-cultivam.github.io/sistema/' },
-  { id: 'emendas', nome: 'Emendas Agroecologia', projetos: ['mineiro', 'natalia'], url: '', chave: '',
+  { id: 'emendas', nome: 'Emendas Agroecologia', projetos: ['mineiro', 'natalia'],
+    url: 'https://gqamaindgnivmygmsadd.supabase.co', chave: 'sb_publishable_B3ZqzOOyXhTYFnYoRocJSQ_5sW5Y4oC',
     endereco: 'https://emendas-agroecologia.github.io/sistema/' },
-  { id: 'manejo', nome: 'Manejo Sanitário', projetos: ['manejo'], url: '', chave: '',
+  { id: 'manejo', nome: 'Manejo Sanitário', projetos: ['manejo'],
+    url: 'https://mfhuowckqcjlbwfpinow.supabase.co', chave: 'sb_publishable_IOK5N__gY_6kgk8C3uKDDw_Ksi0RSG9',
     endereco: 'https://manejo-sanitario.github.io/sistema/' },
   { id: 'alimentam', nome: 'Saberes que Alimentam', projetos: ['alimentam'], url: '', chave: '', endereco: '' }
 ];
