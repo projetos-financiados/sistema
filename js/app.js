@@ -93,12 +93,15 @@
     const saldo = Math.max(0, d.total - d.executado), ritmo = d.executado / passados, precisa = mesesResta > 0 ? saldo / mesesResta : saldo;
     const tempo = pct(-dias(S.hoje, p.inicio), dias(new Date(p.inicio + 'T12:00:00'), p.fim));
     let nivel = 'ok', motivo = 'No ritmo para usar o recurso no prazo.';
-    if (resta < 0 && saldo > 0) { nivel = 'bad'; motivo = 'A vigência terminou com saldo.'; }
+    /* prazo em aberto (campo fimAConfirmar do arquivo de dados): não contar dias nem dizer que terminou */
+    const aberto = p.fimAConfirmar === true;
+    if (aberto && saldo > 0) { nivel = 'bad'; motivo = `Prazo a confirmar, com ${mi(saldo)} sem usar.`; }
+    else if (resta < 0 && saldo > 0) { nivel = 'bad'; motivo = 'A vigência terminou com saldo.'; }
     else if (resta <= 30 && saldo > 0) { nivel = 'bad'; motivo = resta === 0 ? `Termina hoje com ${mi(saldo)} sem usar.` : `${resta === 1 ? 'Falta 1 dia' : `Faltam ${resta} dias`} e sobram ${mi(saldo)}.`; }
     else if (resta <= 120 && saldo > 0.3 * d.total) { nivel = 'warn'; motivo = `Faltam ${plural(resta, 'dia', 'dias')} para usar ${pctTxt(saldo, d.total)} do recurso.`; }
     else if (ritmo > 0 && precisa > 3 * ritmo) { nivel = 'warn'; motivo = `Precisa gastar ${mi(precisa)} por mês; o ritmo até agora é ${mi(ritmo)}.`; }
     else if (ritmo === 0 && saldo > 0 && tempo > 10) { nivel = 'warn'; motivo = 'Nada executado até agora.'; }
-    return { resta, saldo, ritmo, precisa, tempo, nivel, motivo, parado: Math.max(0, d.recebido - d.executado) };
+    return { aberto, resta, saldo, ritmo, precisa, tempo, nivel, motivo, parado: Math.max(0, d.recebido - d.executado) };
   }
 
   /* ---------------- pedaços da tela ---------------- */
@@ -107,7 +110,8 @@
   const selo = (nivel, txt) => `<span class="selo ${nivel}">${esc(txt)}</span>`;
   const barra = (v, cls) => `<div class="trilho" aria-hidden="true"><div class="${cls || ''}" style="width:${v.toFixed(1)}%"></div></div>`;
   const cabeca = (titulo, sob, extra) => `<header class="faixa"><div class="dentro"><h1>${titulo}</h1>${sob ? `<p class="sob">${sob}</p>` : ''}${extra || ''}</div></header>`;
-  const tempoTxt = z => z.resta < 0 ? 'vigência encerrada' : z.resta === 0 ? 'termina hoje' : z.resta <= 120 ? (z.resta === 1 ? 'falta 1 dia' : `faltam ${z.resta} dias`) : `faltam ${Math.round(z.resta / 30.44)} meses`;
+  const tempoTxt = z => z.aberto ? 'prazo a confirmar' : z.resta < 0 ? 'vigência encerrada' : z.resta === 0 ? 'termina hoje' : z.resta <= 120 ? (z.resta === 1 ? 'falta 1 dia' : `faltam ${z.resta} dias`) : `faltam ${Math.round(z.resta / 30.44)} meses`;
+  const vigencia = p => p.fimAConfirmar ? `desde ${dt(p.inicio)}, término a confirmar` : `de ${dt(p.inicio)} a ${dt(p.fim)}`;
   const ESTADO = {
     ok: ['ok', 'Conectado'], sem_entrada: ['warn', 'Falta entrar'], sem_permissao: ['bad', 'Sem permissão'],
     erro: ['bad', 'Sem resposta'], sem_resumo: ['idle', 'Resumo ainda não instalado'], buscando: ['idle', 'Buscando…']
@@ -129,7 +133,7 @@
     const linhas = porUrgencia(D).map(([d, z]) => {
       const l = x(t(d.p.inicio)), w = x(t(d.p.fim)) - l, g = pct(d.executado, d.total);
       const txt = `${pctTxt(d.executado, d.total)} usado, ${tempoTxt(z)}`;
-      return `<a class="canteiro ${z.nivel}" href="#recursos" data-proj="${d.p.id}" aria-label="${esc(d.p.nome)}: ${txt}. Vigência de ${dt(d.p.inicio)} a ${dt(d.p.fim)}. Ver recursos.">
+      return `<a class="canteiro ${z.nivel}" href="#recursos" data-proj="${d.p.id}" aria-label="${esc(d.p.nome)}: ${txt}. Vigência ${vigencia(d.p)}. Ver recursos.">
         <span class="nome">${esc(d.p.nome)}<small>${mi(d.total)}</small></span>
         <span class="pista"><span class="terra" style="--l:${l.toFixed(2)}%;--w:${w.toFixed(2)}%;--h:${z.tempo.toFixed(1)}%"><span class="planta" style="--g:${g.toFixed(2)}%"></span></span>
         <span class="rotulo${l + w > 70 ? ' dentro-terra' : ''}" style="--f:${(l + w).toFixed(2)}%;--l:${l.toFixed(2)}%">${txt}</span></span></a>`; }).join('');
@@ -145,8 +149,9 @@
     if (!L.length) return ['Nenhum recurso vence nos próximos 30 dias', ''];
     const quando = z => z.resta < 0 ? 'terminou' : z.resta === 0 ? 'termina hoje' : z.resta === 1 ? 'termina amanhã' : `termina em ${z.resta} dias`;
     const [d, z] = L[0], resto = L.slice(1);
-    return [`${esc(d.p.nome)} ${quando(z)} com ${mi(z.saldo)} sem usar`,
-      resto.length ? resto.map(([e, y]) => `${esc(e.p.nome)} ${quando(y)}, com ${mi(y.saldo)}.`).join(' ') : ''];
+    const quem = (p, y) => y.aberto ? `${esc(p.nome)} está com o prazo a confirmar` : p.prazoDe ? `${esc(p.nome)}: ${esc(p.prazoDe)} ${quando(y)}` : `${esc(p.nome)} ${quando(y)}`;
+    return [`${quem(d.p, z)}${z.aberto ? ' e' : ' com'} ${mi(z.saldo)} sem usar`,
+      resto.length ? resto.map(([e, y]) => `${quem(e.p, y)}, com ${mi(y.saldo)} sem usar.`).join(' ') : ''];
   }
 
   function telaAgora(D) {
@@ -167,10 +172,10 @@
         <div class="lista">${porUrgencia(D).map(linhaProjeto).join('')}</div></section></div>`;
   }
   function linhaProjeto([d, z]) {
-    const motivos = [z.motivo], noIfrn = d.recebido - d.pagoFuncern;
+    const motivos = [z.motivo, d.p.avisoPrazo].filter(Boolean), noIfrn = d.recebido - d.pagoFuncern;
     if (z.parado > 100000 && noIfrn > 0) motivos.push(`${mi(noIfrn)} recebidos, sem pagamento à FUNCERN registrado.`);
     if (d.st.estado === 'erro' || d.st.estado === 'sem_permissao') motivos.push(`O sistema não entregou os números: ${d.st.erro || 'tente de novo em Sistemas'}.`);
-    return `<article class="projeto"><div class="quem"><h3>${esc(d.p.nome)}</h3><span class="m">${esc(d.p.financiador)}, até ${dt(d.p.fim)}</span></div>
+    return `<article class="projeto"><div class="quem"><h3>${esc(d.p.nome)}</h3><span class="m">${esc(d.p.financiador)}, ${d.p.fimAConfirmar ? 'término a confirmar' : (d.p.prazoDe ? esc(d.p.prazoDe) + ' ' : '') + 'até ' + dt(d.p.fim)}</span></div>
       <div class="porque">${selo(z.nivel, PALAVRA[z.nivel])}<p>${motivos.map(esc).join('<br>')}</p></div>
       <div class="quanto"><b>${brl(d.executado)}</b><span class="m">de ${brl(d.total)}</span></div>
       <div class="onde"><span class="m fonte ${d.fonte}">${esc(fonteTxt(d))}</span><span class="links"><a href="#bolsas" data-proj="${d.p.id}">Ver bolsas</a>${d.s.endereco ? `<a href="${esc(d.s.endereco)}" target="_blank" rel="noopener">Abrir sistema</a>` : ''}</span></div></article>`;
@@ -202,13 +207,13 @@
     return cabeca('Recurso a vencer', 'O que falta gastar em cada projeto e o tempo que resta para isso.') + `
       <div class="dentro corpo"><div class="vencer">${L.map(([d, z]) => { const longe = z.resta > 120, vezes = z.ritmo > 0 ? z.precisa / z.ritmo : 0;
         return `<article class="prazo ${z.nivel}">
-        <div class="conta"><b>${z.resta < 0 ? 'Fim' : longe ? Math.round(z.resta / 30.44) : z.resta === 0 ? 'Hoje' : z.resta}</b><span>${z.resta < 0 ? 'vigência encerrada' : longe ? 'meses restantes' : z.resta === 0 ? 'é o último dia' : z.resta === 1 ? 'dia restante' : 'dias restantes'}</span></div>
+        <div class="conta"><b>${z.aberto ? '?' : z.resta < 0 ? 'Fim' : longe ? Math.round(z.resta / 30.44) : z.resta === 0 ? 'Hoje' : z.resta}</b><span>${z.aberto ? 'prazo a confirmar' : z.resta < 0 ? 'vigência encerrada' : longe ? 'meses restantes' : z.resta === 0 ? 'é o último dia' : z.resta === 1 ? 'dia restante' : 'dias restantes'}</span></div>
         <div class="corpo-prazo"><div class="lin"><h2>${esc(d.p.nome)}</h2>${selo(z.nivel, PALAVRA[z.nivel])}</div>
-          <p class="motivo">${esc(z.motivo)}</p>
-          <div class="dupla"><span>Gasto</span>${barra(pct(d.executado, d.total))}<b>${pctTxt(d.executado, d.total)}</b><span>Prazo passado</span>${barra(z.tempo, 'tempo')}<b>${pctTxt(z.tempo, 100)}</b></div>
+          <p class="motivo">${esc(z.motivo)}</p>${d.p.avisoPrazo ? `<p>${esc(d.p.avisoPrazo)}</p>` : ''}
+          <div class="dupla"><span>Gasto</span>${barra(pct(d.executado, d.total))}<b>${pctTxt(d.executado, d.total)}</b>${z.aberto ? '' : `<span>Prazo passado</span>${barra(z.tempo, 'tempo')}<b>${pctTxt(z.tempo, 100)}</b>`}</div>
           <dl><div><dt>Saldo a executar</dt><dd>${brl(z.saldo)}</dd></div><div><dt>Recebido e não executado</dt><dd>${brl(z.parado)}</dd></div>
-            <div><dt>Gasto por mês até agora</dt><dd>${mi(z.ritmo)}</dd></div><div><dt>Necessário por mês</dt><dd>${z.resta > 30 ? mi(z.precisa) + (vezes >= 1.5 ? `<small>${Math.round(vezes)} vezes o ritmo atual</small>` : '') : z.resta < 0 ? 'Prazo encerrado' : 'Todo o saldo já'}</dd></div></dl>
-          <p class="m">Vigência de ${dt(d.p.inicio)} a ${dt(d.p.fim)}. ${esc(d.p.contrato)}.</p></div></article>`; }).join('')}</div></div>`;
+            <div><dt>Gasto por mês até agora</dt><dd>${mi(z.ritmo)}</dd></div><div><dt>Necessário por mês</dt><dd>${z.aberto ? 'A confirmar' : z.resta > 30 ? mi(z.precisa) + (vezes >= 1.5 ? `<small>${Math.round(vezes)} vezes o ritmo atual</small>` : '') : z.resta < 0 ? 'Prazo encerrado' : 'Todo o saldo já'}</dd></div></dl>
+          <p class="m">Vigência ${vigencia(d.p)}. ${esc(d.p.contrato)}.</p></div></article>`; }).join('')}</div></div>`;
   }
 
   function telaBolsas(D) {
