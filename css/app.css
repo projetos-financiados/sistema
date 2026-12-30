@@ -112,7 +112,7 @@ select, input { height: 46px; width: 100%; border: 1.5px solid var(--campo); bor
 .esc select, .esc input { width: 290px; }
 .filtros { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
 .duas { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 56px; align-items: start; }
-.pessoas li { display: grid; gap: 7px; padding-block: 14px; border-top: 1px solid var(--linha); } .pessoas li:first-child { border-top: 2px solid var(--tinta); } .pessoas .v { white-space: nowrap; }
+.pessoas li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding-block: 14px; border-top: 1px solid var(--linha); } .pessoas li:first-child { border-top: 2px solid var(--tinta); } .pessoas .lin b:first-child { min-width: 0; } .pessoas .v { flex: none; white-space: nowrap; }
 .vazio { font-size: 20px; }
 .meses { display: flex; flex-wrap: wrap; gap: 4px; } .mes { font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: 5px; background: var(--sereno); }
 .mes.lancada { background: var(--ok-claro); color: var(--ok); } .mes.devolvida { background: var(--bad-claro); color: var(--bad); } .mes.solicitada, .mes.avalizada { background: var(--warn-claro); color: var(--warn); }

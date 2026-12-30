@@ -127,7 +127,9 @@
   function fonteTxt(d) {
     if (d.fonte === 'vivo') return 'Ao vivo' + (d.atualizado ? ', mudou em ' + hora(d.atualizado) : '');
     if (d.fonte === 'guardado') return 'Último dado lido em ' + hora(d.lido);
-    return 'Retrato de ' + dt(PF.RETRATO_EM) + (d.semPlanilha ? ', falta importar a planilha da FUNCERN no sistema' : PORQUE_RETRATO[d.st.estado] || '');
+    /* projeto atualizado pela planilha da FUNCERN traz a data dela no arquivo de dados (planilhaEm) */
+    const pl = d.p.em2012.planilhaEm;
+    return (pl ? 'Planilha da FUNCERN de ' + dt(pl) : 'Retrato de ' + dt(PF.RETRATO_EM)) + (d.semPlanilha ? ', falta importar a planilha da FUNCERN no sistema' : PORQUE_RETRATO[d.st.estado] || '');
   }
   const porUrgencia = D => D.map(d => [d, prazo(d)]).sort((a, b) => NIVEL[a[1].nivel] - NIVEL[b[1].nivel] || a[1].resta - b[1].resta);
 
@@ -201,7 +203,7 @@
       <div class="dentro corpo">
       <section aria-labelledby="h-orc"><h2 id="h-orc">Orçado e executado</h2>
         <div class="rolar"><table class="ficha"><thead><tr><th>Projeto</th><th class="n">Total</th><th class="n">Recebido</th><th class="n">Pago à FUNCERN</th><th class="n">Executado</th><th class="n">Comprometido</th><th class="n">Saldo</th><th>Fonte</th></tr></thead><tbody>
-        ${D.map(x => `<tr><td class="tit">${esc(x.p.nome)}</td>${colunas(x, true)}<td class="m" data-l="Fonte">${x.fonte === 'vivo' ? 'Ao vivo' : x.fonte === 'guardado' ? 'Último lido' : 'Retrato ' + dt(PF.RETRATO_EM).slice(0, 5)}</td></tr>`).join('')}
+        ${D.map(x => `<tr><td class="tit">${esc(x.p.nome)}</td>${colunas(x, true)}<td class="m" data-l="Fonte">${x.fonte === 'vivo' ? 'Ao vivo' : x.fonte === 'guardado' ? 'Último lido' : x.p.em2012.planilhaEm ? 'Planilha ' + dt(x.p.em2012.planilhaEm).slice(0, 5) : 'Retrato ' + dt(PF.RETRATO_EM).slice(0, 5)}</td></tr>`).join('')}
         <tr class="soma"><td class="tit">Carteira</td>${colunas(soma)}<td></td></tr></tbody></table></div></section>
       <section aria-labelledby="h-rb"><div class="cab"><h2 id="h-rb">Por rubrica</h2>${escolher(D)}</div>
         <div class="rolar"><table class="ficha"><thead><tr><th>Rubrica</th><th class="n">Previsto</th><th class="n">Pago</th><th class="n">Comprometido</th><th class="n">Saldo</th><th>Uso</th></tr></thead><tbody>
@@ -271,7 +273,7 @@
           ${st.sessao ? `<button class="btn sec" data-sair="${s.id}">Sair</button>` : ''}
           ${st.estado === 'erro' ? `<button class="btn sec" data-tentar="${s.id}">Tentar de novo</button>` : ''}</div>
           ${st.estado === 'sem_entrada' ? formEntrar(s) : ''}</div>`; }).join('')}</section>
-      <p class="m">A entrada fica guardada neste aparelho até você clicar em Sair. O painel busca os números ao abrir, ao voltar para esta aba e a cada 5 minutos.</p>${pronto() ? `<section class="porta"><h2>Arquivo de dados</h2><p>Planos e retrato de ${dt(PF.RETRATO_EM)}, guardados só neste aparelho. São apagados quando você sair de todos os sistemas.</p>${escolherArquivo('Trocar arquivo')}</section>` : ''}</div>`;
+      <p class="m">A entrada fica guardada neste aparelho até você clicar em Sair. O painel busca os números ao abrir, ao voltar para esta aba e a cada 5 minutos.</p>${pronto() ? `<section class="porta"><h2>Arquivo de dados</h2><p>Planos e números de ${dt(PF.PROJETOS.map(p => p.em2012.planilhaEm || PF.RETRATO_EM).sort().pop())}, guardados só neste aparelho. São apagados quando você sair de todos os sistemas.</p>${escolherArquivo('Trocar arquivo')}</section>` : ''}</div>`;
   }
 
   const TELAS = { agora: telaAgora, recursos: telaRecursos, vencer: telaVencer, bolsas: telaBolsas, sistemas: telaSistemas };
