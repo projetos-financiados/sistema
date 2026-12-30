@@ -66,7 +66,7 @@ footer { background: var(--mata); color: #fff; } footer .dentro { display: flex;
 footer p { max-width: 48ch; font-size: 17px; color: #DCEBDD; } footer b { color: #fff; } .guardar { display: grid; gap: 12px; justify-items: start; }
 
 @media (max-width: 760px) {
-  .barra { gap: 8px; } .marca { font-size: 22px; } nav a:not(.porta) { display: none; } nav .porta { padding: 0 4px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
+  .barra { gap: 8px; } .barra nav { flex: none; } .marca { font-size: 22px; } nav a:not(.porta) { display: none; } nav .porta { padding: 0 4px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
   .abre, article, .onde .dentro { grid-template-columns: minmax(0, 1fr); }
   .roca { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, 176px); }
   .roca .talhao { grid-column: span 1; margin: 0 -6px; } .talhao span { left: 16px; right: 22px; bottom: 16px; width: fit-content; max-width: none; padding: 6px 9px; font-size: 20px; }

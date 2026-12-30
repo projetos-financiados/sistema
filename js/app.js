@@ -34,6 +34,15 @@
   const entrou = () => C.estado === 'ok' || PF.SISTEMAS.some(s => S.sis[s.id].sessao && S.sis[s.id].estado !== 'sem_permissao');
   const pronto = () => entrou() && PF.PROJETOS.length > 0;
 
+  /* Cada entrada ou saída muda a vez: resposta pedida antes dela chega atrasada e é descartada, senão os números voltariam à tela depois do Sair. */
+  let vez = 0;
+  /* sem internet, o signOut do Supabase falha e deixa a sessão guardada: aqui ela sai do aparelho de qualquer jeito */
+  async function sairDe(cli, chave) {
+    vez++;
+    const { error } = await cli.auth.signOut({ scope: 'local' }).catch(e => ({ error: e }));
+    if (error) try { ['', '-user', '-code-verifier'].forEach(x => localStorage.removeItem(chave + x)); } catch (e) { /* sem acesso */ }
+  }
+
   /* ---------------- entrada única ----------------
      Quem decide é o banco: sem conta liberada ou sem o código do autenticador, ele não responde. A tela só segue o que ele diz.
      Nada fica gravado no aparelho além da sessão. */
@@ -53,22 +62,31 @@
     }
     C.estado = 'cadastrar';
   }
+  /* a entrada única acabou: o arquivo que veio dela não pode servir a quem entrar depois por um projeto */
+  function tirarPlanoDaCentral() { if (C.temDados) { C.temDados = false; tirarPlano(); lerPlano(); } }
   async function buscarCentral() {
     if (!temCentral()) return;
-    const { data: ses, error: semRede } = await central().auth.getSession();
+    const v = vez;
+    const { data: ses, error: semRede } = await central().auth.getSession(); if (v !== vez) return;
+    if (!semRede && !(ses && ses.session)) tirarPlanoDaCentral();
     if (!ses || !ses.session) { C.estado = semRede ? 'erro' : 'sem_entrada'; C.erro = semRede && 'Confira a internet.'; return; }
     C.email = ses.session.user.email;
     const { data, error } = await central().rpc('painel_central_dados');
+    if (v !== vez) return;
+    if (error && error.code === '42501') tirarPlanoDaCentral();
     if (error && error.hint === 'duas_etapas') return duasEtapas();
     if (error) { if (error.code === '42501') C.estado = 'sem_permissao'; else if (C.estado !== 'ok') { C.estado = 'erro'; C.erro = error.message; } return; }
     C.estado = 'ok'; C.podeGravar = data.pode_gravar; C.gravadoEm = data.gravado_em;
     if (data.conteudo) C.temDados = usarPlano(data.conteudo);
+    /* com a entrada única, nada além da sessão fica no aparelho: apaga o que a versão anterior guardou */
+    if (C.temDados) { try { localStorage.removeItem('pf-dados'); } catch (e) { /* sem acesso */ } PF.SISTEMAS.forEach(s => esquecer(s.id)); }
   }
   /* devolve true quando a central resolveu este sistema */
   async function lerPelaCentral(s, st) {
     st.central = false; st.ultimo = null;
     if (C.estado !== 'ok') return false;
-    const { data, error } = await central().rpc('painel_central_ler', { p_sistema: s.id });
+    const v = vez;
+    const { data, error } = await central().rpc('painel_central_ler', { p_sistema: s.id }); if (v !== vez) return true;
     const r = error ? { estado: 'erro', erro: error.message } : data;
     if (r.estado === 'nao_ligado') return false;
     if (r.estado !== 'ok') { st.falhaCentral = r.erro; st.ultimo = r.resumo ? { r: r.resumo, em: r.lido_em } : null; return false; }
@@ -85,24 +103,34 @@
   function guardar(id, r) { try { localStorage.setItem('pf-ultimo-' + id, JSON.stringify({ r, em: new Date().toISOString() })); } catch (e) { /* sem espaço */ } }
 
   async function buscarUm(s) {
-    const st = S.sis[s.id];
+    const st = S.sis[s.id], v = vez;
     if (await lerPelaCentral(s, st)) return;
     if (!s.url) { st.estado = 'sem_resumo'; return; }
     const c = cliente(s); if (!c) { st.estado = 'erro'; st.erro = 'Sem a biblioteca do Supabase.'; return; }
-    const { data: ses, error: semRede } = await c.auth.getSession();
+    const { data: ses, error: semRede } = await c.auth.getSession(); if (v !== vez) return;
     if (!ses || !ses.session) { st.estado = st.falhaCentral && C.estado === 'ok' ? 'erro' : 'sem_entrada'; st.erro = st.falhaCentral; st.sessao = false; st.resumo = null; if (!semRede) esquecer(s.id); return; }
     st.sessao = true;
     st.email = ses.session.user.email;
-    const { data, error } = await c.rpc('painel_resumo');
+    const { data, error } = await c.rpc('painel_resumo'); if (v !== vez) return;
     if (error) { st.estado = error.code === '42501' ? 'sem_permissao' : 'erro'; st.erro = error.message; if (st.estado === 'sem_permissao') { st.resumo = null; esquecer(s.id); } return; }
     st.estado = 'ok'; st.resumo = data; st.lidoEm = new Date().toISOString(); guardar(s.id, data);
   }
   /* a busca automática não pode apagar o e-mail e a senha que a pessoa está digitando */
   const digitando = () => [...document.querySelectorAll('form.entrar input')].some(i => i.value);
-  async function buscar() {
+  /* uma busca por vez: quem chama no meio espera a mesma. Passados 20 s sem resposta, começa outra. */
+  let andamento = null, desde = 0;
+  function buscar() {
+    if (andamento && Date.now() - desde > 20000) { vez++; andamento = null; }
+    if (!andamento) { desde = Date.now(); const a = andamento = buscarTudo().finally(() => { if (andamento === a) andamento = null; }); }
+    return andamento;
+  }
+  function recomecar() { vez++; andamento = null; return buscar(); }
+  async function buscarTudo() {
+    const v = vez;
     $('#buscar').disabled = true;
-    await buscarCentral().catch(e => { if (C.estado !== 'ok') { C.estado = 'erro'; C.erro = String(e.message || e); } });
-    await Promise.all(PF.SISTEMAS.map(s => buscarUm(s).catch(e => { S.sis[s.id].estado = 'erro'; S.sis[s.id].erro = String(e.message || e); })));
+    await buscarCentral().catch(e => { if (v === vez && C.estado !== 'ok') { C.estado = 'erro'; C.erro = String(e.message || e); } });
+    await Promise.all(PF.SISTEMAS.map(s => buscarUm(s).catch(e => { if (v !== vez) return; S.sis[s.id].estado = 'erro'; S.sis[s.id].erro = String(e.message || e); })));
+    if (v !== vez) return;
     $('#buscar').disabled = false; S.hoje = new Date();
     if (!digitando()) desenhar();
   }
@@ -227,7 +255,7 @@
   function linhaProjeto([d, z]) {
     const motivos = [z.motivo, d.p.avisoPrazo].filter(Boolean), noIfrn = d.recebido - d.pagoFuncern;
     if (z.parado > 100000 && noIfrn > 0) motivos.push(`${mi(noIfrn)} recebidos, sem pagamento à FUNCERN registrado.`);
-    if (d.st.estado === 'erro' || d.st.estado === 'sem_permissao') motivos.push(`O sistema não entregou os números: ${d.st.erro || 'tente de novo em Sistemas'}.`);
+    if (d.st.estado === 'erro' || d.st.estado === 'sem_permissao') motivos.push(`O sistema não entregou os números: ${String(d.st.erro || 'tente de novo em Sistemas').replace(/\.$/, '')}.`);
     return `<article class="projeto"><div class="quem"><h3>${esc(d.p.nome)}</h3><span class="m">${esc(d.p.financiador)}, ${d.p.fimAConfirmar ? 'término a confirmar' : (d.p.prazoDe ? esc(d.p.prazoDe) + ' ' : '') + 'até ' + dt(d.p.fim)}</span></div>
       <div class="porque">${selo(z.nivel, PALAVRA[z.nivel])}<p>${motivos.map(esc).join('<br>')}</p></div>
       <div class="quanto"><b>${brl(d.executado)}</b><span class="m">de ${brl(d.total)}</span></div>
@@ -355,10 +383,10 @@
 
   document.addEventListener('click', async ev => {
     const a = ev.target.closest('[data-proj]'); if (a) S.proj = a.dataset.proj;
-    const sair = ev.target.closest('[data-sair]'); if (sair) { const s = PF.SISTEMAS.find(x => x.id === sair.dataset.sair); await cliente(s).auth.signOut({ scope: 'local' }); S.sis[s.id] = { estado: 'sem_entrada' }; esquecer(s.id);
-      limparSeSaiu(); desenhar(); }
-    if (ev.target.closest('[data-sair-central]')) { await central().auth.signOut({ scope: 'local' }); Object.assign(C, { estado: 'sem_entrada', email: null, qr: null, fator: null, temDados: false, podeGravar: false });
-      PF.SISTEMAS.forEach(s => { S.sis[s.id] = { estado: 'buscando' }; }); tirarPlano(); limparSeSaiu(); desenhar(); await buscar(); if (entrou()) lerPlano(); limparSeSaiu(); desenhar(); }
+    const sair = ev.target.closest('[data-sair]'); if (sair) { const s = PF.SISTEMAS.find(x => x.id === sair.dataset.sair); await sairDe(cliente(s), 'pf-' + s.id); S.sis[s.id] = { estado: 'sem_entrada' }; esquecer(s.id);
+      limparSeSaiu(); desenhar(); await recomecar(); limparSeSaiu(); desenhar(); }
+    if (ev.target.closest('[data-sair-central]')) { await sairDe(central(), 'pf-central'); Object.assign(C, { estado: 'sem_entrada', email: null, qr: null, fator: null, temDados: false, podeGravar: false });
+      PF.SISTEMAS.forEach(s => { S.sis[s.id] = { estado: 'buscando' }; }); tirarPlano(); limparSeSaiu(); desenhar(); await recomecar(); if (entrou()) lerPlano(); limparSeSaiu(); desenhar(); }
     if (ev.target.closest('[data-tentar-central]')) await buscar();
     const t = ev.target.closest('[data-tentar]'); if (t) { await buscarUm(PF.SISTEMAS.find(x => x.id === t.dataset.tentar)); desenhar(); }
   });
@@ -370,7 +398,7 @@
       const { error } = g.dataset.central != null ? await central().auth.signInWithPassword({ email: g.email.value.trim(), password: g.senha.value })
         : await central().auth.mfa.challengeAndVerify({ factorId: C.fator, code: g.codigo.value.replace(/\s/g, '') });
       if (error) { b.disabled = false; b.textContent = antes; alerta('Não entrou: ' + (error.message === 'Invalid login credentials' ? 'e-mail ou senha não conferem.' : /totp|code/i.test(error.message) ? 'o código não confere. Use o que está na tela agora.' : error.message)); return; }
-      g.reset(); C.qr = null; await buscar(); return; }
+      g.reset(); C.qr = null; await recomecar(); desenhar(); return; }   /* desenha sempre: o navegador pode ter preenchido os outros formulários */
     const f = ev.target.closest('form.entrar[data-sis]'); if (!f) return; ev.preventDefault();
     const s = PF.SISTEMAS.find(x => x.id === f.dataset.sis), b = f.querySelector('button'); b.disabled = true; b.textContent = 'Entrando…';
     const { error } = await cliente(s).auth.signInWithPassword({ email: f.email.value.trim(), password: f.senha.value });
@@ -382,7 +410,7 @@
     const txt = await ev.target.files[0].text(); let ok = false; try { ok = entrou() && usarPlano(JSON.parse(txt)); } catch (e) { ok = false; }
     if (!ok) { ev.target.value = ''; alerta('Este arquivo não serve. Escolha o dados-do-painel.json.'); return; }
     if (C.estado === 'ok') { const { error } = await central().rpc('painel_central_gravar', { p_conteudo: JSON.parse(txt) });
-      if (error) alerta('Não guardou: ' + error.message); await buscar(); return; }
+      if (error) alerta('Não guardou: ' + error.message); await recomecar(); return; }
     try { localStorage.setItem('pf-dados', txt); } catch (e) { alerta('Não deu para guardar neste aparelho: o arquivo será pedido de novo.'); }
     desenhar();
   });

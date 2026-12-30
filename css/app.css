@@ -104,7 +104,7 @@ td.uso { width: 170px; } td.uso span { font-size: 15px; }
 .corpo-prazo { display: grid; gap: 14px; } .lin { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .motivo { font-size: 19px; }
 .dupla { display: grid; grid-template-columns: 110px minmax(0, 1fr) 60px; gap: 8px 16px; align-items: center; font-size: 16px; } .dupla b { text-align: right; }
-dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; } dt { font-size: 15px; color: var(--tinta2); } dd { font: 700 25px/1.15 var(--titulo); } dd small { display: block; font: 600 15px/1.3 var(--texto); color: var(--warn); }
+dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; } dt { font-size: 15px; color: var(--tinta2); } dd { font: 700 25px/1.15 var(--titulo); overflow-wrap: anywhere; } dd small { display: block; font: 600 15px/1.3 var(--texto); color: var(--warn); }
 
 /* bolsas */
 .esc, .entrar label { display: grid; gap: 5px; font-size: 15px; font-weight: 600; }
