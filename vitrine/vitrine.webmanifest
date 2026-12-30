@@ -1,0 +1,17 @@
+{
+  "id": "/sistema/vitrine/",
+  "name": "Projetos do Campus Apodi",
+  "short_name": "Projetos Apodi",
+  "description": "Seis projetos do IFRN Campus Apodi: o que fazem, onde atuam e com quem.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0D4A3A",
+  "theme_color": "#0D4A3A",
+  "icons": [
+    { "src": "../icones/vitrine-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icones/vitrine-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "../icones/vitrine-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
