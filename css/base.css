@@ -28,13 +28,12 @@ main { flex: 1 0 auto; width: 100%; }
 .menu a:hover, .ir:hover { background: rgba(255,255,255,.12); } .menu a[aria-current="page"] { background: var(--caju); color: var(--tinta); font-weight: 700; }
 .ir { margin-left: auto; } .ir, .menu a.ir { border: 1.5px solid rgba(255,255,255,.5); } .menu .ir { margin-left: 10px; }
 
-/* rodapé: quem somos, caminhos e contato, na mesma ordem em todas as páginas */
-.rodape { background: var(--mata); color: #DCEBDD; font-size: 16px; line-height: 1.5; }
-.rodape .dentro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 32px 56px; padding-block: 44px 40px; }
-.rodape h2 { margin: 0 0 8px; font: 700 23px/1.1 var(--titulo); color: #fff; } .rodape p { margin: 0; max-width: 44ch; } .rodape .marca + p { margin-top: 12px; }
-.rodape ul { margin: 0; padding: 0; list-style: none; } .rodape a:not(.marca) { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; color: #fff; font-weight: 500; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 4px; } .rodape a:hover { text-decoration-color: currentColor; }
-.rodape .cor { flex: none; width: 13px; height: 17px; }
-.rodape .fim { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.18); } .rodape .fim p { max-width: 70ch; }
+/* rodapé: três colunas iguais, tudo encostado na mesma margem e na mesma pauta de 28 px (44 px por link no celular) */
+.rodape { background: var(--mata); color: #DCEBDD; font-size: 16px; line-height: 28px; }
+.rodape .dentro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 48px; padding-block: 44px; }
+.rodape h2 { margin: 0 0 8px; font: 700 24px/28px var(--titulo); color: #fff; } .rodape p { margin: 0; } .rodape ul { margin: 0; padding: 0; list-style: none; }
+.rodape a { display: inline-block; color: #fff; font-weight: 500; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 4px; } .rodape a:hover { text-decoration-color: currentColor; }
+.rodape .fim { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 48px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.18); }
 
 /* botões e campos */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; text-decoration: none; min-height: 46px; padding: 0 22px; border: 0; border-radius: 23px; background: var(--carnauba); color: #fff; font: 600 17px var(--texto); cursor: pointer; } .btn:hover { background: var(--mata); }
@@ -60,6 +59,7 @@ select, input { height: 48px; width: 100%; border: 1.5px solid var(--campo); bor
 @media (max-width: 760px) {
   .largo { display: none !important; } .cap { display: inline-block; } .cap::first-letter { text-transform: uppercase; }
   .topo .dentro { gap: 8px; min-height: 60px; } .marca { gap: 10px; font-size: 22px; } .topo .ir { padding: 0 12px; font-size: 16px; }
-  .rodape .dentro { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 34px; } .rodape a:not(.marca) { min-height: 44px; }
+  .rodape { line-height: 24px; } .rodape .dentro { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 36px; } .rodape h2 { margin-bottom: 4px; }
+  .rodape ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; margin-block: -6px -10px; } .rodape a { display: flex; align-items: center; min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto !important; } }

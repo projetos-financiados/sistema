@@ -108,6 +108,8 @@ dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 
 .qr { display: block; margin-block: 12px; padding: 8px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; }
 
 /* a entrada: uma folha branca pendurada no mesmo varal dos seis folhetos */
+/* na entrada o rodapé é uma linha só: quem somos à esquerda, caminhos à direita */
+.fora .rodape .dentro { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .fora .rodape .divulga h2 { display: none; } .fora .rodape .divulga ul { display: flex; gap: 32px; }
 .fora #tela { display: grid; } .fora .menu, .fora #buscar { display: none; } body:not(.fora) .so-fora, .fora .so-dentro { display: none; }
 .entrada { position: relative; background: var(--carnauba); color: #fff; padding-block: 34px 72px; overflow: hidden; }
 .entrada > .corda { inset: 44px 0 auto; }
@@ -134,6 +136,7 @@ dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 
 }
 /* celular: menu embaixo, canteiros na largura toda (cada um com a sua marca de hoje), tabelas em fichas */
 @media (max-width: 760px) {
+  .fora .rodape .dentro { grid-template-columns: minmax(0, 1fr); } .fora .rodape .divulga ul { display: grid; gap: 0 16px; margin-block: -14px -10px; }
   body:not(.fora) .rodape { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
   body:not(.fora) .topo { position: static; } .topo .dentro { justify-content: space-between; }
   .menu { position: fixed; inset: auto 0 0; z-index: 6; margin: 0; gap: 0; background: var(--carnauba); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
