@@ -38,13 +38,17 @@ article { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 
 
 
 @media (max-width: 1199px) { .heroi .varal { grid-template-columns: repeat(3, minmax(0, 1fr)); } .corda { display: none; } }
-@media (max-width: 1080px) { article { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); } .lateral { grid-column: 2; } .ficha { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1080px) { article { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); } .lateral { grid-column: 2; }
+  /* tablet e celular deitado: o texto usa a largura toda e a ficha vira linhas */
+  .abre { grid-template-columns: minmax(0, 1fr); } h1, .abre p, .texto > p, .lado p { max-width: none; } h1 { font-size: 6.5vw; }
+  .ficha { gap: 8px; } .ficha div { display: grid; grid-template-columns: 78px minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .menu { gap: 0; } .menu a { padding: 0 10px; font-size: 16px; } .menu .ir { margin-left: 4px; }
-  .abre, .onde .dentro { grid-template-columns: minmax(0, 1fr); }
-  .heroi .varal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; padding-bottom: 40px; } .folheto { padding: 20px 10px 12px; } .folheto b { font-size: clamp(21px, 6.4vw, 26px); }
+  .onde .dentro { gap: 0 24px; }
+  .heroi .varal { gap: 22px 16px; padding-bottom: 40px; } .folheto { padding: 20px 10px 12px; } .folheto b { font-size: clamp(21px, 6.4vw, 26px); }
   /* o folheto grande já está no varal: aqui vira selo ao lado do título */
   article { display: flow-root; padding-block: 32px; } .arte { float: left; width: 112px; margin-right: 16px; padding: 7px; } .arte img { padding: 3px; border-width: 2px; } .texto > p:not(.longo) { clear: both; padding-top: 4px; } .longo { display: flow-root; font-size: 16px; line-height: 1.35; }
-  .lateral { margin-top: 22px; } .ficha { grid-template-columns: minmax(0, 1fr); gap: 8px; } .ficha div { display: grid; grid-template-columns: 78px minmax(0, 1fr); }
-  .metas { gap: 14px; } .metas dt { font-size: 15px; hyphens: auto; } .onde .dentro { gap: 0; } .lado { padding-bottom: 12px; } #lista { min-height: 0; }
+  .lateral { margin-top: 22px; }
+  .metas { gap: 14px; } .metas dt { font-size: 15px; hyphens: auto; }
 }
+@media (max-width: 560px) { .heroi .varal { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 44px; } .onde .dentro { grid-template-columns: minmax(0, 1fr); gap: 0; } .lado { padding-bottom: 12px; } #lista { min-height: 0; } }
