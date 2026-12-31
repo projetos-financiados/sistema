@@ -1,4 +1,4 @@
-/* Vitrine pública. Mesmas cores e letras do painel (css/app.css); a imagem é o roçado visto do alto, um talhão por projeto.
+/* Vitrine pública. Mesmas cores e letras do painel (css/app.css); a imagem é um varal de folhetos de cordel, um por projeto.
    PÚBLICA: sem valores, nomes de pessoas, alertas ou prazos. */
 :root { color-scheme: light; --carnauba: #0D4A3A; --mata: #08362A; --broto: #B9E36A; --caju: #FFB224; --sereno: #EDF4EE; --tinta: #14231C; --tinta2: #4B5D53;
   --texto: "Sofia Sans", system-ui, -apple-system, "Segoe UI", sans-serif; --titulo: "Sofia Sans Extra Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; }
@@ -23,25 +23,22 @@ nav a:hover { background: rgba(255,255,255,.12); }
 .abre { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 56px; align-items: end; padding-block: clamp(24px, 4vw, 52px) clamp(24px, 3.4vw, 44px); }
 .abre p { max-width: 42ch; font-size: clamp(18px, 1.6vw, 21px); color: #DCEBDD; }
 
-/* o roçado: talhões tortos, separados por aceiros */
-.roca { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, clamp(170px, 21vw, 300px)); overflow: hidden; }
-.talhao { position: relative; display: block; margin: 0 -14px; color: var(--tinta); text-decoration: none; }
-.talhao svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.talhao span { position: absolute; left: 44px; bottom: 26px; max-width: calc(100% - 80px); padding: 7px 13px 8px; background: #fff; font: 700 clamp(20px, 1.9vw, 27px)/1 var(--titulo); }
-.talhao:hover span, .talhao:focus-visible span { background: var(--caju); } .talhao:focus-visible { outline: none; }
-.t-quintais { grid-column: span 5; clip-path: polygon(0 0, 97% 0, 92% 98%, 0 94%); }
-.t-alimentam { grid-column: span 3; clip-path: polygon(6% 0, 94% 0, 100% 95%, 0 98%); }
-.t-cultivam { grid-column: span 4; clip-path: polygon(0 0, 100% 0, 100% 98%, 5% 95%); }
-.t-mineiro { grid-column: span 4; clip-path: polygon(0 2%, 96% 5%, 100% 100%, 0 100%); }
-.t-natalia { grid-column: span 4; clip-path: polygon(1% 5%, 98% 2%, 94% 100%, 5% 100%); }
-.t-manejo { grid-column: span 4; clip-path: polygon(4% 2%, 100% 5%, 100% 100%, 0 100%); }
+/* o varal de cordel: um folheto por projeto. A gravura é preta e o entalhe é da cor do papel: mudou o papel aqui, mude o entalhe no SVG */
+.papel-quintais { background: #F7B7B2; } .papel-alimentam { background: #F9D65C; } .papel-cultivam { background: #A9D3E6; } .papel-mineiro { background: #BFDD8C; } .papel-natalia { background: #F6B26B; } .papel-manejo { background: #E9DDC7; }
+.varal { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px; max-width: 1304px; margin-inline: auto; padding: 6px clamp(16px, 3vw, 32px) 60px; }
+.corda { position: absolute; inset: 0 0 auto; width: 100%; height: 20px; } .corda path { fill: none; stroke: #E9DDC7; stroke-width: 2; }
+.folheto { position: relative; display: flex; flex-direction: column; margin-top: 20px; padding: 20px 14px 14px; color: #161310; text-align: center; text-decoration: none; }
+.folheto::before { content: ""; position: absolute; left: 50%; top: -22px; width: 12px; height: 40px; margin-left: -6px; border-radius: 3px; background: linear-gradient(#D9A566 65%, #B98243 65%); }
+.folheto:nth-of-type(odd) { transform: rotate(-1.2deg); } .folheto:nth-of-type(even) { transform: rotate(1deg); }
+.folheto b { display: grid; flex: 1; place-items: center; font: 800 clamp(26px, 2.2vw, 30px)/1 var(--titulo); } .folheto svg { display: block; width: 100%; margin: 12px 0 10px; padding: 4px; border: 3px solid #161310; }
+.folheto span { min-height: 2.5em; font-weight: 500; font-size: 16px; line-height: 1.25; }
+.folheto:hover, .folheto:focus-visible { transform: rotate(0) translateY(4px); } @media (prefers-reduced-motion: no-preference) { .folheto { transition: transform .18s; } }
 
 main { max-width: 1304px; margin-inline: auto; padding: clamp(36px, 5vw, 64px) clamp(16px, 3vw, 32px); }
 .nota { color: var(--tinta2); }
 article { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px clamp(28px, 5vw, 72px); padding-block: clamp(36px, 5vw, 64px); }
-.arte { position: relative; min-height: 280px; overflow: hidden; clip-path: polygon(0 3%, 97% 0, 100% 96%, 3% 100%); }
-article:nth-of-type(even) .arte { clip-path: polygon(3% 0, 100% 4%, 96% 100%, 0 97%); }
-.arte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arte { align-self: center; padding: clamp(16px, 2.4vw, 30px); }
+.arte svg { display: block; width: 100%; max-height: 400px; padding: 8px; border: 4px solid #161310; }
 .texto { align-self: center; } .texto > p { max-width: 62ch; }
 .longo { margin: 8px 0 14px; color: var(--tinta2); }
 .metas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
@@ -65,12 +62,12 @@ button:hover { background: rgba(255,255,255,.12); } button[aria-pressed="true"] 
 footer { background: var(--mata); color: #fff; } footer .dentro { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 48px; padding-block: 36px; }
 footer p { max-width: 48ch; font-size: 17px; color: #DCEBDD; } footer b { color: #fff; } .guardar { display: grid; gap: 12px; justify-items: start; }
 
+@media (max-width: 1199px) { .varal { grid-template-columns: repeat(3, minmax(0, 1fr)); } .corda { display: none; } }
 @media (max-width: 760px) {
   .barra { gap: 8px; } .barra nav { flex: none; } .marca { font-size: 22px; } nav a:not(.porta) { display: none; } nav .porta { padding: 0 4px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
   .abre, article, .onde .dentro { grid-template-columns: minmax(0, 1fr); }
-  .roca { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, 176px); }
-  .roca .talhao { grid-column: span 1; margin: 0 -6px; } .talhao span { left: 16px; right: 22px; bottom: 16px; width: fit-content; max-width: none; padding: 6px 9px; font-size: 20px; }
-  .talhao:nth-child(odd) { clip-path: polygon(0 2%, 96% 0, 92% 98%, 0 95%); } .talhao:nth-child(even) { clip-path: polygon(6% 0, 100% 3%, 100% 96%, 2% 98%); }
-  .arte { min-height: 190px; } .metas { gap: 14px; } .metas dt { font-size: 15px; hyphens: auto; } .onde .dentro { gap: 0; } .lado { padding-bottom: 12px; } #lista { min-height: 0; }
+  .varal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; padding-bottom: 40px; } .folheto { padding: 20px 10px 12px; } .folheto b { font-size: clamp(21px, 6.4vw, 26px); }
+  .arte svg { max-height: 260px; }
+  .metas { gap: 14px; } .metas dt { font-size: 15px; hyphens: auto; } .onde .dentro { gap: 0; } .lado { padding-bottom: 12px; } #lista { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
