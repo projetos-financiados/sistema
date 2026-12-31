@@ -13,13 +13,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600;700&family=Sofia+Sans+Extra+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/base.css?v=20261231">
+<link rel="stylesheet" href="css/app.css?v=20261231">
 </head>
-<body>
+<body class="fora">
 <a class="pular" href="#tela">Pular para o conteúdo</a>
 <div class="topo"><div class="dentro">
-  <a class="marca" href="#agora"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><path d="M2 5h26v5H2zM2 13h17v5H2zM2 21h9v5H2z" fill="currentColor"/><path d="M22 1h3v28h-3z" class="risco"/></svg>Projetos Financiados</a>
-  <nav aria-label="Menu">
+  <a class="marca" href="#agora"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><path d="M2 5h26v5H2zM2 13h17v5H2zM2 21h9v5H2z" fill="currentColor"/><path d="M22 1h3v28h-3z" class="risco"/></svg><span>Projetos Financiados<small>Painel de gestão</small></span></a>
+  <nav class="menu" aria-label="Menu">
     <a href="#agora" data-aba="agora"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h14M3 12h9M3 18h6M20 3v18"/></svg>Agora</a>
     <a href="#recursos" data-aba="recursos"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Recursos</a>
     <a href="#vencer" data-aba="vencer"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>A vencer</span></a>
@@ -27,12 +28,17 @@
     <a href="#sistemas" data-aba="sistemas"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6M11 6l1-1a4 4 0 0 1 6 6l-1 1M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>Sistemas</a>
   </nav>
   <button type="button" id="buscar" aria-label="Buscar agora"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/></svg><span>Buscar agora</span></button>
+  <a class="ir so-fora" href="vitrine/" aria-label="Conhecer os projetos"><span class="largo">Conhecer os&nbsp;</span><span class="cap">projetos</span></a>
 </div></div>
 <main id="tela" tabindex="-1"></main>
-<footer class="dentro">IFRN Campus Apodi, Direção-Geral</footer>
+<footer class="rodape"><div class="dentro">
+  <div><a class="marca" href="#agora"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><path d="M2 5h26v5H2zM2 13h17v5H2zM2 21h9v5H2z" fill="currentColor"/><path d="M22 1h3v28h-3z" class="risco"/></svg><span>Projetos Financiados<small>Painel de gestão</small></span></a><p>IFRN Campus Apodi, Direção-Geral</p></div>
+  <div class="so-dentro"><h2>Corrigir um número</h2><p>O painel só lê. A correção se faz no sistema do projeto:</p><ul id="origens"></ul></div>
+  <div><h2>Divulgação</h2><ul><li><a href="vitrine/">Página pública dos projetos</a></li><li><a href="https://portal.ifrn.edu.br/campus/apodi/">Portal do Campus Apodi</a></li></ul></div>
+</div></footer>
 <div id="alerta" role="alert" hidden></div>
 <script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20261231"></script>
 </body>
 </html>

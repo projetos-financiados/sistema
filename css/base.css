@@ -1,0 +1,65 @@
+/* Base comum do site: cores, letras, cabeçalho, rodapé, botões, campos e o varal de cordel.
+   Vale para o painel (index.html), a entrada e a vitrine (vitrine/). Mudou aqui, muda em todas. */
+:root {
+  color-scheme: light;
+  --carnauba: #0D4A3A; --mata: #08362A; --broto: #B9E36A; --caju: #FFB224; --folha: #2C7A4B;
+  --papel: #FFFFFF; --sereno: #EDF4EE; --linha: #CFDCD2; --campo: #64776B; --tinta: #14231C; --tinta2: #4B5D53;
+  --bad: #B3122F; --bad-claro: #FCE3E6; --warn: #7A4B00; --warn-claro: #FFEBC2; --ok: #1B6338; --ok-claro: #DDF1E0;
+  --pregador: linear-gradient(#D9A566 65%, #B98243 65%);
+  --texto: "Sofia Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --titulo: "Sofia Sans Extra Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 88px; }
+body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--papel); color: var(--tinta); font: 400 18px/1.5 var(--texto); }
+main { flex: 1 0 auto; width: 100%; }
+.dentro { width: 100%; max-width: 1304px; margin-inline: auto; padding-inline: clamp(18px, 3vw, 32px); }
+:focus-visible { outline: 3px solid var(--carnauba); outline-offset: 3px; }
+.topo :focus-visible, .rodape :focus-visible { outline-color: var(--caju); }
+.pular { position: absolute; left: -9999px; } .pular:focus { left: 8px; top: 8px; z-index: 9; padding: 10px; background: #fff; color: var(--tinta); }
+
+/* cabeçalho: marca à esquerda, menu à direita, 68 px em todas as páginas */
+.topo { position: sticky; top: 0; z-index: 5; background: var(--carnauba); color: #fff; }
+.topo .dentro { display: flex; align-items: center; gap: 28px; min-height: 68px; }
+.marca { display: flex; align-items: center; gap: 12px; min-height: 44px; color: #fff; text-decoration: none; font: 700 25px/1 var(--titulo); white-space: nowrap; }
+.marca svg { flex: none; color: var(--broto); } .marca .risco { fill: var(--caju); } .marca small { display: block; margin-top: 3px; font: 500 14px/1 var(--texto); color: #DCEBDD; }
+.menu { display: flex; gap: 4px; margin-left: auto; }
+.menu a, .ir { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; color: #fff; font-size: 17px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.menu a:hover, .ir:hover { background: rgba(255,255,255,.12); } .menu a[aria-current="page"] { background: var(--caju); color: var(--tinta); font-weight: 700; }
+.ir { margin-left: auto; } .ir, .menu a.ir { border: 1.5px solid rgba(255,255,255,.5); } .menu .ir { margin-left: 10px; }
+
+/* rodapé: quem somos, caminhos e contato, na mesma ordem em todas as páginas */
+.rodape { background: var(--mata); color: #DCEBDD; font-size: 16px; line-height: 1.5; }
+.rodape .dentro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); gap: 32px 56px; padding-block: 44px 40px; }
+.rodape h2 { margin: 0 0 8px; font: 700 23px/1.1 var(--titulo); color: #fff; } .rodape p { margin: 0; max-width: 44ch; } .rodape .marca + p { margin-top: 12px; }
+.rodape ul { margin: 0; padding: 0; list-style: none; } .rodape a:not(.marca) { display: inline-flex; align-items: center; gap: 10px; min-height: 34px; color: #fff; font-weight: 500; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 4px; } .rodape a:hover { text-decoration-color: currentColor; }
+.rodape .cor { flex: none; width: 13px; height: 17px; }
+.rodape .fim { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.18); } .rodape .fim p { max-width: 70ch; }
+
+/* botões e campos */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; text-decoration: none; min-height: 46px; padding: 0 22px; border: 0; border-radius: 23px; background: var(--carnauba); color: #fff; font: 600 17px var(--texto); cursor: pointer; } .btn:hover { background: var(--mata); }
+.btn.sec { background: none; color: var(--carnauba); border: 1.5px solid var(--carnauba); } .btn.sec:hover { background: var(--sereno); } .btn:disabled { opacity: .6; cursor: wait; }
+.btn.claro { background: none; border: 1.5px solid rgba(255,255,255,.5); } .btn.claro:hover { background: rgba(255,255,255,.12); }
+.btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+select, input { height: 48px; width: 100%; border: 1.5px solid var(--campo); border-radius: 8px; background: #fff; color: var(--tinta); font: 400 17px var(--texto); padding: 0 12px; }
+.entrar label { display: grid; gap: 5px; font-size: 16px; font-weight: 600; }
+.senha { position: relative; display: block; } .senha input { padding-right: 92px; } .senha button { position: absolute; inset: 2px 2px 2px auto; min-width: 84px; border: 0; border-radius: 6px; background: none; color: var(--carnauba); font: 600 15px var(--texto); cursor: pointer; } .senha button:hover { background: var(--sereno); }
+.falha { flex-basis: 100%; margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--bad-claro); color: var(--bad); font-size: 16px; font-weight: 600; }
+
+/* o varal de cordel: um folheto por projeto. A gravura (gravuras/*.svg) é preta e o entalhe é da cor do papel: mudou o papel aqui, mude o entalhe no SVG */
+.papel-quintais { background: #F7B7B2; } .papel-alimentam { background: #F9D65C; } .papel-cultivam { background: #A9D3E6; } .papel-mineiro { background: #BFDD8C; } .papel-natalia { background: #F6B26B; } .papel-manejo { background: #E9DDC7; }
+.varal { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 26px; }
+.corda { position: absolute; inset: 0 0 auto; width: 100%; height: 20px; } .corda path { fill: none; stroke: #E9DDC7; stroke-width: 2; }
+.folheto { position: relative; display: flex; flex-direction: column; margin-top: 20px; padding: 20px 14px 14px; color: #161310; text-align: center; text-decoration: none; }
+.folheto::before { content: ""; position: absolute; left: 50%; top: -22px; width: 12px; height: 40px; margin-left: -6px; border-radius: 3px; background: var(--pregador); }
+.folheto:nth-of-type(odd) { transform: rotate(-1.2deg); } .folheto:nth-of-type(even) { transform: rotate(1deg); }
+.folheto b { display: grid; flex: 1; place-items: center; font: 800 clamp(26px, 2.2vw, 30px)/1 var(--titulo); } .folheto img { display: block; width: 100%; height: auto; margin: 12px 0 10px; padding: 4px; border: 3px solid #161310; }
+.folheto:hover, .folheto:focus-visible { transform: rotate(0) translateY(4px); } @media (prefers-reduced-motion: no-preference) { .folheto { transition: transform .18s; } }
+
+@media (max-width: 760px) {
+  .largo { display: none !important; } .cap { display: inline-block; } .cap::first-letter { text-transform: uppercase; }
+  .topo .dentro { gap: 8px; min-height: 60px; } .marca { gap: 10px; font-size: 22px; } .topo .ir { padding: 0 12px; font-size: 16px; }
+  .rodape .dentro { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 34px; } .rodape a:not(.marca) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto !important; } }
